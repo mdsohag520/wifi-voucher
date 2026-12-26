@@ -1,4 +1,4 @@
-const C='v1';
+const C='v2';
 self.addEventListener('install',()=>self.skipWaiting());
 self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET'||new URL(e.request.url).origin!==location.origin)return;
