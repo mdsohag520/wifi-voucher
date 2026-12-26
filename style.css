@@ -22,3 +22,4 @@ nav button{flex:1;border:0;background:none;border-radius:16px;padding:6px 0;font
 dialog{border:0;border-radius:24px;padding:22px;width:min(92vw,400px);box-shadow:0 20px 60px #0004}dialog::backdrop{background:#0a2a4466;backdrop-filter:blur(4px)}dialog h3{margin:0 0 8px;color:#0b6aa8}
 #toast{position:fixed;left:16px;right:16px;bottom:100px;max-width:420px;margin:auto;padding:13px 18px;border-radius:16px;background:#14314a;color:#fff;text-align:center;opacity:0;pointer-events:none;transition:.25s;z-index:9}#toast.show{opacity:1}
 .link{display:block;text-align:center;margin-top:14px;color:#0b6aa8;font-weight:700}a.tile{text-decoration:none;display:block}a.btn{display:inline-block;text-decoration:none;text-align:center}
+.top{background:#fff}/*sa-fix*/
