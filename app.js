@@ -4,7 +4,8 @@ const dur = m => m % 1440 === 0 ? m/1440+' দিন' : m % 60 === 0 ? m/60+' �
 const spd = k => k ? Math.round(k/1024*10)/10+' Mbps' : 'আনলিমিটেড স্পিড';
 const ROLE = {superadmin:'সুপার অ্যাডমিন', admin:'রাউটার অ্যাডমিন', customer:'কাস্টমার'};
 const HERE = location.origin + location.pathname;
-let db, me, tab = 'home', routerId, wanted, data = {};
+const PORTAL = document.body.dataset.portal;
+let db, me, tab = 'home', routerId, data = {};
 
 async function q(p) { const {data: d, error} = await p; if (error) throw error; return d; }
 function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 4000); }
@@ -30,36 +31,44 @@ function landing() {
   const icons = [['📶',6,8],['🎟️',82,10],['🔐',4,70],['⚡',86,66],['📱',44,4],['💳',62,80],['🛰️',26,82]];
   app.innerHTML = header('হটস্পট ম্যানেজমেন্ট') + `<div class="hero">${icons.map((x,i) => `<span class="fl" style="left:${x[1]}%;top:${x[2]}%;animation-delay:-${i*.6}s">${x[0]}</span>`).join('')}
     <h1>সহজে WiFi ভাউচার</h1><p>একাধিক রাউটার, এক জায়গা থেকে পরিচালনা</p></div>
-    <h2>আপনি কে?</h2><div class="grid">
-    <button class="tile c2 wide" data-a="auth" data-id="customer"><i>👤</i><b>কাস্টমার</b>সাইনআপ, প্যাকেজ কেনা ও ভাউচার কোড</button>
-    <button class="tile c1" data-a="auth" data-id="admin"><i>📡</i><b>রাউটার অ্যাডমিন</b>নিজের রাউটার পরিচালনা</button>
-    <button class="tile c4" data-a="auth" data-id="superadmin"><i>👑</i><b>সুপার অ্যাডমিন</b>সব রাউটার ও ইউজার</button></div>`;
+    <h2>আপনার পোর্টাল বাছুন</h2><div class="grid">
+    <a class="tile c2 wide" href="customer.html"><i>👤</i><b>কাস্টমার পোর্টাল</b>প্যাকেজ কেনা ও ভাউচার কোড</a>
+    <a class="tile c1" href="admin.html"><i>📡</i><b>রাউটার অ্যাডমিন</b>নিজের রাউটার পরিচালনা</a>
+    <a class="tile c4" href="superadmin.html"><i>👑</i><b>সুপার অ্যাডমিন</b>সব রাউটার ও ইউজার</a></div>`;
 }
-function authView(role, signup) {
-  wanted = role;
-  const canSign = role !== 'superadmin';
-  app.innerHTML = header(ROLE[role], '<button class="btn soft" data-a="back">ফিরুন</button>') + `<form class="card" id="f"><h3>${signup ? 'নতুন অ্যাকাউন্ট' : 'লগইন'}</h3>
-    ${signup && role==='admin' ? '<p>সাইনআপের পর সুপার অ্যাডমিন আপনাকে রাউটার দিলে অ্যাডমিন প্যানেল চালু হবে।</p>' : ''}
+const PORTAL_LOOK = {customer:['c2','👤'], admin:['c1','📡'], superadmin:['c4','👑']};
+function authView() {
+  const signup = location.hash === '#signup' && PORTAL !== 'superadmin', [color, icon] = PORTAL_LOOK[PORTAL];
+  app.innerHTML = header(ROLE[PORTAL] + ' পোর্টাল', '<a class="btn soft" href="./">হোম</a>') +
+    `<div class="tile ${color}" style="margin:14px 0;text-align:center"><i style="margin:auto">${icon}</i><b>${ROLE[PORTAL]} ${signup ? 'সাইনআপ' : 'লগইন'}</b></div>
+    <form class="card" id="f">${signup && PORTAL==='admin' ? '<p>সাইনআপের পর সুপার অ্যাডমিন আপনাকে রাউটার দিলে প্যানেল চালু হবে।</p>' : ''}
     ${signup ? '<input name="name" placeholder="আপনার নাম" required>' : ''}<input name="email" type="email" placeholder="ইমেইল" required>
     <input name="pass" type="password" placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" minlength="6" required>
-    <button class="btn full">${signup ? 'সাইনআপ' : 'লগইন'}</button>
-    ${canSign ? `<button type="button" class="btn soft full" data-a="${signup?'auth':'signup'}" data-id="${role}">${signup?'অ্যাকাউন্ট আছে? লগইন':'নতুন? সাইনআপ করুন'}</button>` : ''}</form>`;
+    <button class="btn full">${signup ? 'অ্যাকাউন্ট খুলুন' : 'লগইন'}</button>
+    ${PORTAL === 'superadmin' ? '' : `<a class="link" href="#${signup?'login':'signup'}">${signup?'অ্যাকাউন্ট আছে? লগইন করুন':'নতুন? সাইনআপ করুন'}</a>`}</form>`;
   document.getElementById('f').onsubmit = e => { e.preventDefault(); const v = Object.fromEntries(new FormData(e.target)); act(async () => {
     if (signup) {
       const d = await q(db.auth.signUp({email: v.email, password: v.pass, options: {data: {name: v.name}, emailRedirectTo: HERE}}));
       if (d.user && d.user.identities && !d.user.identities.length) throw new Error('already registered');
-      if (!d.session) { await popup('ইমেইল দেখুন', v.email + ' ঠিকানায় একটি লিংক গেছে। লিংকে ক্লিক করুন (Spam ফোল্ডারও দেখুন)।'); return authView(role); }
+      if (!d.session) { await popup('ইমেইল দেখুন', v.email + ' ঠিকানায় একটি লিংক গেছে। লিংকে ক্লিক করুন (Spam ফোল্ডারও দেখুন)।'); location.hash = 'login'; return; }
     } else await q(db.auth.signInWithPassword({email: v.email, password: v.pass}));
     await start();
   }); };
 }
+function denied() {
+  const own = me.role + '.html';
+  app.innerHTML = header(ROLE[PORTAL] + ' পোর্টাল') + `<div class="card"><h3>এই পোর্টালে অনুমতি নেই</h3><p>আপনার ভূমিকা: <b>${ROLE[me.role]}</b></p>
+    ${PORTAL === 'admin' && me.role === 'customer' ? '<p>সুপার অ্যাডমিন আপনাকে রাউটার দিলে এই পোর্টাল খুলবে।</p>' : ''}
+    <a class="btn" href="${own}">আমার পোর্টালে যান</a><button class="btn soft" data-a="out">লগআউট</button></div>`;
+}
 
 async function start() {
+  if (!PORTAL) return landing();
   const {data: {session}} = await db.auth.getSession();
-  if (!session) return landing();
+  if (!session) return authView();
   me = await q(db.from('profiles').select().eq('id', session.user.id).single());
-  if (wanted && wanted !== me.role) toast('আপনার অ্যাকাউন্টের ভূমিকা: ' + ROLE[me.role]);
-  wanted = null; await render();
+  if (me.role !== PORTAL) return denied();
+  await render();
 }
 
 async function load() {
@@ -122,8 +131,7 @@ const save = async p => { await q(p); await render(); toast('সম্পন্�
 const sure = t => popup('নিশ্চিত?', t, [], 'হ্যাঁ, মুছুন');
 
 const actions = {
-  auth: id => authView(id), signup: id => authView(id, true), back: () => landing(),
-  out: async () => { await q(db.auth.signOut()); tab = 'home'; landing(); },
+  out: async () => { await q(db.auth.signOut()); tab = 'home'; me = null; authView(); },
   refresh: () => render(),
   tab: id => { tab = id; draw(); scrollTo(0,0); },
   addRouter: async () => { const v = await popup('নতুন রাউটার', '', [['name','রাউটারের নাম']], 'যোগ করুন'); if (v) await save(db.from('routers').insert({name: v.name})); },
@@ -141,6 +149,7 @@ const actions = {
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) act(async () => actions[b.dataset.a](b.dataset.id)); });
 
 const linkError = new URLSearchParams(location.hash.slice(1)).get('error_description');
-db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {storageKey: 'wifi-' + (PORTAL || 'home')}});
+addEventListener('hashchange', () => { if (PORTAL && !me && /^#(login|signup)?$/.test(location.hash || '#')) authView(); });
 start().then(() => { if (linkError) toast(bn(linkError)); }).catch(e => app.textContent = bn(e.message));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
